@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>POP Dashboard PRO - Digiconn</title>
+<style>
+    :root {
+        --bg-dark: #0f172a; --bg-card: #1e293b; --border: #334155;
+        --blue: #2563eb; --green: #22c55e; --red: #ef4444; --yellow: #facc15;
+        --cyan: #06b6d4;
+    }
+    body{margin:0;font-family:'Segoe UI', sans-serif;background:var(--bg-dark);color:white;overflow-x: hidden;}
+    
+    /* LOGIN */
+    #tela-login {
+        position: fixed; top:0; left:0; width: 100%; height: 100%;
+        background: var(--bg-dark); z-index: 2000; display: flex; align-items: center; justify-content: center;
+    }
+    .login-box { background: var(--bg-card); padding: 30px; border-radius: 12px; border: 1px solid var(--border); width: 300px; text-align: center; }
+    .login-box input { width: 100%; padding: 10px; margin: 10px 0; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: white; }
+    .login-box button { width: 100%; padding: 10px; background: var(--blue); color: white; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+
+    /* DASHBOARD */
+    h1{text-align:center; padding: 15px 0; margin:0; background: var(--bg-card); border-bottom: 2px solid var(--border);}
+    .menu{padding:15px; text-align:center; background:var(--bg-dark); position: sticky; top:0; z-index: 500; border-bottom: 1px solid var(--border);}
+    .menu button{ background:var(--bg-card); color:white; border:1px solid var(--border); padding:8px 12px; margin:4px; border-radius:6px; cursor:pointer; }
+    .menu button:hover{ background: var(--blue); }
+    
+    /* PESQUISA E GERENCIAMENTO */
+    .search-bar { width: 300px; padding: 10px; border-radius: 6px; border: 1px solid var(--border); background: #0f172a; color: white; margin-bottom: 10px; }
+    .admin-panel { background: #0f172a; padding: 10px; border-radius: 6px; margin-top: 10px; display: none; border: 1px solid var(--border); }
+    .admin-panel input { padding: 5px; border-radius: 4px; border: 1px solid var(--border); width: 100px; }
+    .btn-exit { background: var(--red) !important; color: white !important; }
+
+    .bandeja{background:var(--bg-card); padding:15px; border-radius:10px; margin:15px; border: 1px solid var(--border);}
+    .portas{display:grid; grid-template-columns:repeat(auto-fill, minmax(85px, 1fr)); gap:10px; max-width: 1200px; margin: auto;}
+    
+    .porta{
+        width:100%; min-height:75px; border-radius:8px;
+        display:flex; flex-direction: column; align-items:center; justify-content:center;
+        font-weight:bold; cursor:pointer; font-size: 13px; border: 2px solid rgba(255,255,255,0.1);
+        padding: 5px; box-sizing: border-box; text-align: center;
+    }
+    .porta span { font-size: 9px; font-weight: normal; margin-top: 4px; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* CORES DE STATUS */
+    .livre{background: var(--cyan); color: white;}
+    .ativo{background: var(--green); color: white;}
+    .manutencao{background: var(--red); color: white;}
+    .backbone{background: var(--yellow); color: black;}
+
+    .tooltip{
+        position:absolute; background:white; color:black; padding:15px; border-radius:8px; 
+        display:none; width:300px; z-index:1000; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .tooltip label { font-size: 11px; color: #666; font-weight: bold; display: block; margin-top: 8px;}
+    .tooltip input, .tooltip select, .tooltip textarea { width:100%; margin: 2px 0; padding: 6px; box-sizing: border-box; }
+    .tooltip button { width: 100%; margin-top: 10px; padding: 10px; background: var(--bg-dark); color: white; border: none; border-radius: 6px; cursor: pointer;}
+    .tooltip button:disabled { background: #94a3b8; cursor: not-allowed; }
+
+    .resumo{background:var(--bg-card); padding:15px; border-radius:8px; margin:15px; text-align:center; border-left: 5px solid var(--blue);}
+</style>
+</head>
+<body>
+
+<div id="tela-login">
+    <div class="login-box">
+        <h2>Acesso POP</h2>
+        <input type="text" id="user" placeholder="Usuário">
+        <input type="password" id="pass" placeholder="Senha">
+        <button onclick="logar()">Entrar</button>
+        <p id="erro" style="color:var(--red); font-size: 12px; display:none;">Dados incorretos!</p>
+    </div>
+</div>
+
+<h1>POP Dashboard PRO - Digiconn</h1>
+
+<div class="menu">
+    <input type="text" id="search" class="search-bar" placeholder="Buscar cliente ou descrição..." onkeyup="buscarPortas()">
+    <br>
+    <button onclick="abrirEquipamento('DIO1', 72, 'DIO')">DIO 1</button>
+    <button onclick="abrirEquipamento('DIO2', 72, 'DIO')">DIO 2</button>
+    <button onclick="abrirEquipamento('DIO3', 72, 'DIO')">DIO 3</button>
+    <button onclick="abrirEquipamento('DIO36', 36, 'DIO')">DIO 36</button>
+    <button onclick="abrirEquipamento('OLT_FX16', 128, 'OLT')">OLT FX16</button>
+    <span style="color:var(--border); margin: 0 10px;">|</span>
+    <button style="background:var(--green)" onclick="importarManual()">Importar JSON</button>
+    <button onclick="exportarBackup()">Exportar Backup</button>
+    <button class="btn-exit" onclick="sair()">SAIR</button>
+
+    <div id="admin-panel" class="admin-panel">
+        <strong>Gerenciar Usuários:</strong><br>
+        <input type="text" id="new-user" placeholder="Novo Usuário">
+        <input type="password" id="new-pass" placeholder="Senha">
+        <button onclick="adicionarUsuario()" style="background:var(--green); font-size: 12px; padding: 5px 10px;">Adicionar</button>
+    </div>
+</div>
+
+<div id="resumo" class="resumo">Selecione um equipamento no menu acima.</div>
+<div id="painel"></div>
+<div id="tooltip" class="tooltip"></div>
+
+<script>
+let dados = JSON.parse(localStorage.getItem("POP_DATA")) || {};
+let selecionado = "";
+let tipoAtual = ""; 
+let portaAtual = "";
+let usuarioAtual = ""; 
+
+// Carrega usuários do localStorage ou usa o padrão
+let usuariosPermitidos = JSON.parse(localStorage.getItem("POP_USERS")) || {
+    "Lucas": "digiconn"
+};
+
+/* ================= LOGIN E USUÁRIOS ================= */
+function logar() {
+    const u = document.getElementById("user").value;
+    const p = document.getElementById("pass").value;
+    
+    if(usuariosPermitidos[u] === p) {
+        usuarioAtual = u;
+        document.getElementById("tela-login").style.display = "none";
+        document.getElementById("erro").style.display = "none";
+        document.getElementById("user").value = "";
+        document.getElementById("pass").value = "";
+        
+        // Mostra painel de admin apenas se for o Lucas
+        if(u === "Lucas") {
+            document.getElementById("admin-panel").style.display = "block";
+        } else {
+            document.getElementById("admin-panel").style.display = "none";
+        }
+    } else {
+        document.getElementById("erro").style.display = "block";
+    }
+}
+
+function sair() {
+    usuarioAtual = "";
+    document.getElementById("tela-login").style.display = "flex";
+    document.getElementById("admin-panel").style.display = "none";
+    tooltip.style.display = "none";
+    painel.innerHTML = "";
+    resumo.innerHTML = "Selecione um equipamento no menu acima.";
+}
+
+function adicionarUsuario() {
+    let u = document.getElementById("new-user").value;
+    let p = document.getElementById("new-pass").value;
+    if(u && p) {
+        usuariosPermitidos[u] = p;
+        localStorage.setItem("POP_USERS", JSON.stringify(usuariosPermitidos));
+        alert("Usuário " + u + " adicionado!");
+        document.getElementById("new-user").value = "";
+        document.getElementById("new-pass").value = "";
+    }
+}
+
+/* ================= PESQUISA ================= */
+function buscarPortas() {
+    let termo = document.getElementById("search").value.toLowerCase();
+    let portas = document.querySelectorAll(".porta");
+    
+    portas.forEach(p => {
+        let texto = p.innerText.toLowerCase();
+        if(texto.includes(termo)) {
+            p.style.display = "flex";
+        } else {
+            p.style.display = "none";
+        }
+    });
+}
+
+/* ================= NAVEGAÇÃO ================= */
+function abrirEquipamento(nome, portas, tipo) {
+    selecionado = nome;
+    tipoAtual = tipo;
+    if(!dados[selecionado]) dados[selecionado] = {};
+    
+    if(tipo === 'OLT') renderOLT();
+    else renderDIO(portas);
+    
+    atualizarResumo();
+}
+
+/* ================= RENDERIZAR DIO ================= */
+function renderDIO(total) {
+    painel.innerHTML = "";
+    let n = 1;
+    for(let b = 1; b <= Math.ceil(total/12); b++) {
+        let box = document.createElement("div");
+        box.className = "bandeja";
+        box.innerHTML = `<h3>${selecionado} - Bandeja ${b}</h3>`;
+        let grid = document.createElement("div");
+        grid.className = "portas";
+        
+        for(let i = 1; i <= 12; i++) {
+            if(n > total) break;
+            let info = dados[selecionado][n] || {status: "livre", fibra: ""};
+            let div = document.createElement("div");
+            div.className = `porta ${info.status || 'livre'}`;
+            div.innerHTML = `${n} <span title="${info.fibra || ''}">${info.fibra || ''}</span>`;
+            let num = n;
+            div.onclick = (e) => editarPorta(e, num);
+            grid.appendChild(div);
+            n++;
+        }
+        box.appendChild(grid);
+        painel.appendChild(box);
+    }
+}
+
+/* ================= RENDERIZAR OLT ================= */
+function renderOLT() {
+    painel.innerHTML = "";
+    for(let s = 1; s <= 11; s++) { 
+        let box = document.createElement("div");
+        box.className = "bandeja";
+        box.innerHTML = `<h3>Slot ${s}</h3>`;
+        let grid = document.createElement("div");
+        grid.className = "portas";
+        
+        for(let p = 1; p <= 16; p++) {
+            let key = `S${s}P${p}`;
+            let info = dados["OLT_FX16"][key] || {status: "livre", campo1: ""};
+            let div = document.createElement("div");
+            div.className = `porta ${info.status || 'livre'}`;
+            div.innerHTML = `P${p} <span title="${info.campo1 || ''}">${info.campo1 || ''}</span>`;
+            div.onclick = (e) => editarPorta(e, key);
+            grid.appendChild(div);
+        }
+        box.appendChild(grid);
+        painel.appendChild(box);
+    }
+}
+
+/* ================= TOOLTIP EDITÁVEL ================= */
+function editarPorta(e, key) {
+    portaAtual = key;
+    let info = dados[selecionado][key] || {};
+    
+    let html = `<strong>${selecionado} - Porta ${key}</strong>`;
+    
+    if(tipoAtual === 'OLT') {
+        html += `
+            <label>Descrição / Cliente:</label><input id="edt_campo1" value="${info.campo1||''}">
+            <label>VLAN / GP:</label><input id="edt_vlan" value="${info.vlan||''}">
+        `;
+    } else {
+        html += `
+            <label>Fibra / Destino:</label><input id="edt_fibra" value="${info.fibra||''}">
+            <label>Splitter:</label><input id="edt_splitter" value="${info.splitter||''}">
+        `;
+    }
+    
+    html += `
+        <label>Potência:</label><input id="edt_potencia" value="${info.potencia||''}">
+        <label>Status:</label>
+        <select id="edt_status">
+            <option value="livre" ${info.status==='livre'?'selected':''}>Livre</option>
+            <option value="ativo" ${info.status==='ativo'?'selected':''}>Ativo</option>
+            <option value="manutencao" ${info.status==='manutencao'?'selected':''}>Manutenção</option>
+            <option value="backbone" ${info.status==='backbone'?'selected':''}>Backbone</option>
+        </select>
+    `;
+    
+    // Lucas pode editar, outros apenas visualizam
+    if(usuarioAtual === "Lucas") {
+        html += `<button onclick="salvarPorta()">Salvar Alterações</button>`;
+    } else {
+        html += `<button disabled>Apenas Leitura</button>`;
+    }
+    
+    tooltip.innerHTML = html;
+    tooltip.style.display = "block";
+    tooltip.style.top = (e.pageY + 10) + "px";
+    tooltip.style.left = (e.pageX + 10) + "px";
+}
+
+function salvarPorta() {
+    let obj = {
+        status: document.getElementById("edt_status").value,
+        potencia: document.getElementById("edt_potencia").value
+    };
+
+    if(tipoAtual === 'OLT') {
+        obj.campo1 = document.getElementById("edt_campo1").value;
+        obj.vlan = document.getElementById("edt_vlan").value;
+    } else {
+        obj.fibra = document.getElementById("edt_fibra").value;
+        obj.splitter = document.getElementById("edt_splitter").value;
+    }
+
+    dados[selecionado][portaAtual] = obj;
+    localStorage.setItem("POP_DATA", JSON.stringify(dados));
+    
+    if(tipoAtual === 'OLT') renderOLT(); else renderDIO(selecionado.includes('36') ? 36 : 72);
+    
+    tooltip.style.display = "none";
+    atualizarResumo();
+}
+
+/* ================= UTILITÁRIOS ================= */
+function importarManual() {
+    if(usuarioAtual !== "Lucas") {
+        alert("Apenas o usuário Lucas pode importar dados.");
+        return;
+    }
+
+    let input = document.createElement('input');
+    input.type = 'file';
+    input.onchange = e => {
+        let file = e.target.files[0];
+        let reader = new FileReader();
+        reader.readAsText(file);
+        reader.onload = readerEvent => {
+            dados = JSON.parse(readerEvent.target.result);
+            localStorage.setItem("POP_DATA", JSON.stringify(dados));
+            alert("Dados importados! Reiniciando painel...");
+            location.reload();
+        }
+    }
+    input.click();
+}
+
+function exportarBackup() {
+    let dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dados));
+    let dl = document.createElement('a');
+    dl.setAttribute("href", dataStr);
+    dl.setAttribute("download", "BACKUP_POP_DIGICONN.json");
+    dl.click();
+}
+
+function atualizarResumo() {
+    let ativos = 0;
+    Object.values(dados[selecionado] || {}).forEach(p => { if(p.status === 'ativo') ativos++; });
+    resumo.innerHTML = `Equipamento: <b>${selecionado}</b> | Portas Ativas: <b>${ativos}</b>`;
+}
+
+const painel = document.getElementById("painel");
+const tooltip = document.getElementById("tooltip");
+const resumo = document.getElementById("resumo");
+
+window.onclick = function(e) { if (!e.target.closest('.porta') && !e.target.closest('.tooltip') && !e.target.closest('.menu')) tooltip.style.display = "none"; }
+</script>
+</body>
+</html>
